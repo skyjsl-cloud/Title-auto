@@ -22,6 +22,8 @@ class CaptureService : Service() {
     private var thread: HandlerThread? = null
     private val prev = BooleanArray(Cfg.LANES)
     private val SCALE = 2 // 절반 해상도로 캡처 (속도)
+    private val light = IntArray(Cfg.LANES)
+    private val OFFS = floatArrayOf(-0.38f, -0.3f, -0.24f, 0.24f, 0.3f, 0.38f)
 
     override fun onBind(i: Intent?): IBinder? = null
 
@@ -98,15 +100,25 @@ class CaptureService : Service() {
             for (i in 0 until Cfg.LANES) {
                 val cx = Cfg.laneCenterX(i) / SCALE
                 var dark = 0
-                // 롱노트 가운데 흰 줄을 피하려고 중앙에서 좌우로 비켜서 샘플
-                for (f in floatArrayOf(-0.3f, -0.15f, 0.15f, 0.3f)) {
+                // 롱노트 가운데 흰 줄·동그라미를 피하려고 중앙에서 비켜서 6점 샘플
+                for (f in OFFS) {
                     val x = (cx + lw * f).toInt().coerceIn(0, iw - 1)
                     val idx = y * rs + x * ps
                     val red = buf.get(idx).toInt() and 0xff
                     val green = buf.get(idx + 1).toInt() and 0xff
                     if (red < thr && green < 170) dark++
                 }
-                val now = dark >= 3
+                val now: Boolean
+                if (!prev[i]) {
+                    // 새로 누르기: 6점 중 4점 이상 어두울 때
+                    now = dark >= 4
+                    light[i] = 0
+                } else {
+                    // 누르는 중: 1점이라도 어두우면 유지, 2프레임 연속 밝아야 뗌
+                    // (롱노트 동그라미·흰 줄이 지나갈 때 손이 떨어지던 문제 수정)
+                    if (dark >= 1) { light[i] = 0; now = true }
+                    else { light[i]++; now = light[i] < 2 }
+                }
                 if (now && !prev[i]) Cfg.edge[i] = true
                 if (now != prev[i]) changed = true
                 prev[i] = now
