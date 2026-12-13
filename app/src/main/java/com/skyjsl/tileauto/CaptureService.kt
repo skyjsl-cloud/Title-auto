@@ -131,6 +131,7 @@ class CaptureService : Service() {
                     now = dark >= 4
                     light[i] = 0
                     isLong[i] = now && blue >= 3
+                    Cfg.long[i] = isLong[i]
                 } else {
                     if (blue >= 3) isLong[i] = true
                     // 롱노트는 파란 부분이 판정선(아래쪽)까지 완전히 지나갈 때까지 유지

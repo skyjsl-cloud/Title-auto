@@ -71,7 +71,8 @@ class TapService : AccessibilityService() {
                 n++
             } else if (Cfg.enabled && (want || Cfg.edge[i])) {
                 Cfg.edge[i] = false
-                val x = Cfg.laneCenterX(i); val y = Cfg.scanY()
+                // 롱노트는 판정선(동그라미가 멈추는 곳)을 눌러 끝까지 노트 위에 손가락이 있게 함
+                val x = Cfg.laneCenterX(i); val y = if (Cfg.long[i]) Cfg.holdY() else Cfg.scanY()
                 val s = StrokeDescription(pt(x, y), 0, SLICE, true) // 새로 누름
                 b.addStroke(s); held[i] = s
                 heldX[i] = x; heldY[i] = y; pressAt[i] = now

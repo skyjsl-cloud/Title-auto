@@ -10,7 +10,7 @@ object Cfg {
     @Volatile var leftPct = 11f     // 첫 레인 왼쪽 끝
     @Volatile var rightPct = 89f    // 마지막 레인 오른쪽 끝
     @Volatile var scanPct = 72f     // 감지선 높이 (위 0% ~ 아래 100%)
-    @Volatile var holdPct = 86f     // 롱노트 판정선(손을 떼는 기준, 감지선보다 아래)
+    @Volatile var holdPct = 84f     // 롱노트 판정선(손을 떼는 기준, 감지선보다 아래)
     @Volatile var darkThr = 80      // 이 값보다 R이 낮으면 '타일'로 판단
     @Volatile var minHoldMs = 45L   // 짧은 탭 최소 누름 시간
 
@@ -18,7 +18,8 @@ object Cfg {
     @Volatile var enabled = false           // 플로팅 버튼 ON/OFF
     @Volatile var capturing = false
     val want = BooleanArray(LANES)          // 지금 감지선에 타일이 있는가
-    val edge = BooleanArray(LANES)          // 새 타일이 막 들어옴(눌렀다 떼야 함)
+    val edge = BooleanArray(LANES)
+    val long = BooleanArray(LANES)          // 지금 들어온 타일이 롱노트(파란색)인가          // 새 타일이 막 들어옴(눌렀다 떼야 함)
     @Volatile var screenW = 1080
     @Volatile var screenH = 2400
 
@@ -38,11 +39,11 @@ object Cfg {
         rightPct = p.getFloat("right", rightPct)
         scanPct = p.getFloat("scan", scanPct)
         darkThr = p.getInt("thr", darkThr)
-        holdPct = p.getFloat("hold", holdPct)
+        holdPct = p.getFloat("hold2", holdPct)
     }
     fun save(c: Context) {
         c.getSharedPreferences("cfg", Context.MODE_PRIVATE).edit()
             .putFloat("left", leftPct).putFloat("right", rightPct)
-            .putFloat("scan", scanPct).putInt("thr", darkThr).putFloat("hold", holdPct).apply()
+            .putFloat("scan", scanPct).putInt("thr", darkThr).putFloat("hold2", holdPct).apply()
     }
 }
