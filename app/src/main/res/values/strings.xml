@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">타일 자동</string>
+    <string name="acc_desc">리듬게임 화면의 타일을 감지해 자동으로 터치합니다. 개인용.</string>
+</resources>
