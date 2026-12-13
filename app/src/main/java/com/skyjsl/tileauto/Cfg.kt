@@ -10,6 +10,7 @@ object Cfg {
     @Volatile var leftPct = 11f     // 첫 레인 왼쪽 끝
     @Volatile var rightPct = 89f    // 마지막 레인 오른쪽 끝
     @Volatile var scanPct = 72f     // 감지선 높이 (위 0% ~ 아래 100%)
+    @Volatile var holdPct = 86f     // 롱노트 판정선(손을 떼는 기준, 감지선보다 아래)
     @Volatile var darkThr = 80      // 이 값보다 R이 낮으면 '타일'로 판단
     @Volatile var minHoldMs = 45L   // 짧은 탭 최소 누름 시간
 
@@ -29,6 +30,7 @@ object Cfg {
     }
     fun laneWidth(): Float = screenW * (rightPct - leftPct) / 100f / LANES
     fun scanY(): Float = screenH * scanPct / 100f
+    fun holdY(): Float = screenH * maxOf(holdPct, scanPct) / 100f
 
     fun load(c: Context) {
         val p = c.getSharedPreferences("cfg", Context.MODE_PRIVATE)
@@ -36,10 +38,11 @@ object Cfg {
         rightPct = p.getFloat("right", rightPct)
         scanPct = p.getFloat("scan", scanPct)
         darkThr = p.getInt("thr", darkThr)
+        holdPct = p.getFloat("hold", holdPct)
     }
     fun save(c: Context) {
         c.getSharedPreferences("cfg", Context.MODE_PRIVATE).edit()
             .putFloat("left", leftPct).putFloat("right", rightPct)
-            .putFloat("scan", scanPct).putInt("thr", darkThr).apply()
+            .putFloat("scan", scanPct).putInt("thr", darkThr).putFloat("hold", holdPct).apply()
     }
 }

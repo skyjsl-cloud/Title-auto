@@ -24,6 +24,21 @@ class CaptureService : Service() {
     private val SCALE = 2 // 절반 해상도로 캡처 (속도)
     private val light = IntArray(Cfg.LANES)
     private val OFFS = floatArrayOf(-0.38f, -0.3f, -0.24f, 0.24f, 0.3f, 0.38f)
+    private val isLong = BooleanArray(Cfg.LANES)
+
+    /** 해당 줄에 롱노트 파란색이 1점이라도 있는가 */
+    private fun blueAt(buf: java.nio.ByteBuffer, rs: Int, ps: Int, iw: Int, y: Int,
+                       cx: Float, lw: Float, thr: Int): Boolean {
+        for (f in OFFS) {
+            val x = (cx + lw * f).toInt().coerceIn(0, iw - 1)
+            val idx = y * rs + x * ps
+            val rr = buf.get(idx).toInt() and 0xff
+            val gg = buf.get(idx + 1).toInt() and 0xff
+            val bb = buf.get(idx + 2).toInt() and 0xff
+            if (rr < thr && gg < 170 && bb - rr > 30) return true
+        }
+        return false
+    }
 
     override fun onBind(i: Intent?): IBinder? = null
 
@@ -96,28 +111,37 @@ class CaptureService : Service() {
             val y = (Cfg.scanY() / SCALE).toInt().coerceIn(0, ih - 1)
             val lw = Cfg.laneWidth() / SCALE
             val thr = Cfg.darkThr
+            val yHold = (Cfg.holdY() / SCALE).toInt().coerceIn(0, ih - 1)
+            val yMid = (y + yHold) / 2
             var changed = false
             for (i in 0 until Cfg.LANES) {
                 val cx = Cfg.laneCenterX(i) / SCALE
-                var dark = 0
-                // 롱노트 가운데 흰 줄·동그라미를 피하려고 중앙에서 비켜서 6점 샘플
+                // 감지선: 롱노트 흰 줄·동그라미를 피해 바깥쪽 6점 확인
+                var dark = 0; var blue = 0
                 for (f in OFFS) {
                     val x = (cx + lw * f).toInt().coerceIn(0, iw - 1)
                     val idx = y * rs + x * ps
-                    val red = buf.get(idx).toInt() and 0xff
-                    val green = buf.get(idx + 1).toInt() and 0xff
-                    if (red < thr && green < 170) dark++
+                    val rr = buf.get(idx).toInt() and 0xff
+                    val gg = buf.get(idx + 1).toInt() and 0xff
+                    val bb = buf.get(idx + 2).toInt() and 0xff
+                    if (rr < thr && gg < 170) { dark++; if (bb - rr > 30) blue++ }
                 }
                 val now: Boolean
                 if (!prev[i]) {
-                    // 새로 누르기: 6점 중 4점 이상 어두울 때
                     now = dark >= 4
                     light[i] = 0
+                    isLong[i] = now && blue >= 3
                 } else {
-                    // 누르는 중: 1점이라도 어두우면 유지, 2프레임 연속 밝아야 뗌
-                    // (롱노트 동그라미·흰 줄이 지나갈 때 손이 떨어지던 문제 수정)
-                    if (dark >= 1) { light[i] = 0; now = true }
-                    else { light[i]++; now = light[i] < 2 }
+                    if (blue >= 3) isLong[i] = true
+                    // 롱노트는 파란 부분이 판정선(아래쪽)까지 완전히 지나갈 때까지 유지
+                    var still = dark >= 1
+                    if (!still && isLong[i]) {
+                        still = blueAt(buf, rs, ps, iw, yMid, cx, lw, thr) ||
+                                blueAt(buf, rs, ps, iw, yHold, cx, lw, thr)
+                    }
+                    if (still) { light[i] = 0; now = true }
+                    else { light[i]++; now = light[i] < (if (isLong[i]) 3 else 2) }
+                    if (!now) isLong[i] = false
                 }
                 if (now && !prev[i]) Cfg.edge[i] = true
                 if (now != prev[i]) changed = true

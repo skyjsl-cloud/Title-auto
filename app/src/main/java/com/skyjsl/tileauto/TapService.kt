@@ -184,6 +184,9 @@ class TapService : AccessibilityService() {
                 cv.drawLine(x + lw * 0.38f, y, x + lw / 2 - 6, y, line)
                 fill.color = if (Cfg.want[i]) 0xFF22DD66.toInt() else 0xAAFF3355.toInt()
                 cv.drawCircle(x, y, 11f, fill)
+                // 롱노트 판정선 표시 (파란 점)
+                fill.color = 0xCC2266FF.toInt()
+                cv.drawCircle(x, Cfg.holdY() + 30f, 9f, fill)
             }
         }
     }

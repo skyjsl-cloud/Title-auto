@@ -55,6 +55,7 @@ class MainActivity : Activity() {
         col.addView(slider("왼쪽 끝", 0, 50, Cfg.leftPct.toInt()) { Cfg.leftPct = it.toFloat() })
         col.addView(slider("오른쪽 끝", 50, 100, Cfg.rightPct.toInt()) { Cfg.rightPct = it.toFloat() })
         col.addView(slider("감지선 높이 (위↔아래)", 30, 95, Cfg.scanPct.toInt()) { Cfg.scanPct = it.toFloat() })
+        col.addView(slider("롱노트 판정선 (파란 점)", 50, 98, Cfg.holdPct.toInt()) { Cfg.holdPct = it.toFloat() })
         col.addView(slider("어두움 기준", 30, 150, Cfg.darkThr) { Cfg.darkThr = it })
 
         col.addView(TextView(this).apply {
